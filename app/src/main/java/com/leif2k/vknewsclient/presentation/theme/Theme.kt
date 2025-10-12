@@ -1,6 +1,5 @@
-package com.leif2k.vknewsclient.ui.theme
+package com.leif2k.vknewsclient.presentation.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
