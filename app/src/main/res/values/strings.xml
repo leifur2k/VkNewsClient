@@ -4,4 +4,7 @@
     <string name="navigation_item_main">Главная</string>
     <string name="navigation_item_favourite">Избранное</string>
     <string name="navigation_item_profile">Профиль</string>
+    <string name="comments_title">Комментарии</string>
+
+    <integer name="com_vk_sdk_AppId">54236280</integer>
 </resources>
