@@ -1,65 +1,69 @@
 package com.leif2k.vknewsclient.presentation.screen.newsfeed
 
+import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.leif2k.vknewsclient.data.mapper.NewsFeedMapper
+import com.leif2k.vknewsclient.data.remote.ApiFactory
+import com.leif2k.vknewsclient.data.repository.NewsFeedRepository
 import com.leif2k.vknewsclient.domain.entity.FeedPost
 import com.leif2k.vknewsclient.domain.entity.StatisticItem
+import com.vk.id.AccessToken
+import com.vk.id.VKID
+import com.vk.id.refresh.VKIDRefreshTokenCallback
+import com.vk.id.refresh.VKIDRefreshTokenFail
+import kotlinx.coroutines.launch
 
 class NewsFeedViewModel : ViewModel() {
 
-    // Создаем список новостных постов, чтобы не получать из сети
-    private val sourceList = mutableListOf<FeedPost>().apply {
-        repeat(10) {
-            add(FeedPost(id = it))
-        }
-    }
+    val repository = NewsFeedRepository()
 
-
-    // Создаем LiveData as State. Это будет единый Стейт для экрана Новостей
-    private val initialState = NewsFeedScreenState.Posts(posts = sourceList)
-
-    private val _screenState = MutableLiveData<NewsFeedScreenState>(initialState)
+    private val _screenState = MutableLiveData<NewsFeedScreenState>(NewsFeedScreenState.Initial)
     val screenState: LiveData<NewsFeedScreenState> = _screenState
 
 
-    // Метод изменяет пост из списка
-    fun updateCount(feedPost: FeedPost, item: StatisticItem) {
-        val currentState = screenState.value
-        if (currentState !is NewsFeedScreenState.Posts) return
+    init {
+        _screenState.value = NewsFeedScreenState.Loading
+        loadNewsFeed()
+    }
 
-        val oldPosts = currentState.posts.toMutableList()
-        val oldStatistics = feedPost.statistics
-        val newStatistics = oldStatistics.toMutableList().apply {
-            replaceAll { oldItem ->
-                if (oldItem.type == item.type) {
-                    oldItem.copy(count = oldItem.count + 1)
-                } else {
-                    oldItem
-                }
-            }
+
+    private fun loadNewsFeed() {
+        viewModelScope.launch {
+            val feedPostList = repository.loadNewsFeed()
+            _screenState.value = NewsFeedScreenState.Posts(posts = feedPostList)
+
         }
-        val newFeedPost = feedPost.copy(statistics = newStatistics)
-        val newPosts = oldPosts.apply {
-            replaceAll {
-                if (it.id == newFeedPost.id) {
-                    newFeedPost
-                } else {
-                    it
-                }
-            }
+
+    }
+
+
+    fun loadNextNewsFeed() {
+        _screenState.value = NewsFeedScreenState.Posts(
+            posts = repository.feedPosts,
+            nextDataIsLoading = true
+        )
+        loadNewsFeed()
+    }
+
+
+    fun changeLikeStatus(feedPost: FeedPost) {
+        viewModelScope.launch {
+            repository.changeLikeStatus(feedPost)
+            _screenState.value = NewsFeedScreenState.Posts(posts = repository.feedPosts)
         }
-        _screenState.value = NewsFeedScreenState.Posts(posts = newPosts)
     }
 
 
     // Метод удаляет пост из списка
     fun remove(feedPost: FeedPost) {
-        val currentState = screenState.value
-        if (currentState !is NewsFeedScreenState.Posts) return
-
-        val oldPosts = currentState.posts.toMutableList()
-        oldPosts.remove(feedPost)
-        _screenState.value = NewsFeedScreenState.Posts(posts = oldPosts)
+        viewModelScope.launch {
+            repository.deletePost(feedPost)
+            _screenState.value = NewsFeedScreenState.Posts(posts = repository.feedPosts)
+        }
     }
 }
+
+

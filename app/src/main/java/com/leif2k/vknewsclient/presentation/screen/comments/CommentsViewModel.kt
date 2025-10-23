@@ -3,34 +3,36 @@ package com.leif2k.vknewsclient.presentation.screen.comments
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.leif2k.vknewsclient.data.repository.NewsFeedRepository
 import com.leif2k.vknewsclient.domain.entity.FeedPost
 import com.leif2k.vknewsclient.domain.entity.PostComment
+import kotlinx.coroutines.launch
 
 class CommentsViewModel(
     feedPost: FeedPost
 ) : ViewModel() {
 
-    // Создаем LiveData as State. Это будет единый Стейт для экрана Комментариев
+    val repository = NewsFeedRepository()
+
+
     private val _screenState = MutableLiveData<CommentsScreenState>(CommentsScreenState.Initial)
     val screenState: LiveData<CommentsScreenState> = _screenState
 
 
-    // При создании объекта ViewModel будет вызван метод loadComments()
     init {
         loadComments(feedPost)
     }
 
 
-    // Создает список комментариев и ложит его в стейт
-    fun loadComments(feedPost: FeedPost) {
-        val comments = mutableListOf<PostComment>().apply {
-            repeat(10) {
-                add(PostComment(id = it))
-            }
+    private fun loadComments(feedPost: FeedPost) {
+        viewModelScope.launch {
+            val comments = repository.getComments(feedPost)
+            _screenState.value = CommentsScreenState.Comments(
+                feedPost = feedPost,
+                comments = comments
+            )
         }
-        _screenState.value = CommentsScreenState.Comments(
-            feedPost = feedPost,
-            comments = comments
-        )
     }
+
 }

@@ -1,5 +1,6 @@
 package com.leif2k.vknewsclient.presentation.screen.comments
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,8 +16,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.leif2k.vknewsclient.R
 import com.leif2k.vknewsclient.domain.entity.FeedPost
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -34,7 +37,7 @@ fun CommentsScreen(
             topBar = {
                 TopAppBar(
                     title = {
-                        Text(text = "Comments for FeedPost Id: ${currentState.feedPost.id}")
+                        Text(text = stringResource(R.string.comments_title))
                     },
                     navigationIcon = {
                         IconButton(onClick = { onBackPressed() }) {
@@ -54,7 +57,8 @@ fun CommentsScreen(
                     start = 8.dp,
                     end = 8.dp,
                     bottom = 72.dp
-                )
+                ),
+                verticalArrangement = Arrangement.Bottom(16.dp)
             ) {
                 items(
                     items = currentState.comments,
