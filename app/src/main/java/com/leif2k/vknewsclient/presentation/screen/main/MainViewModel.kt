@@ -1,20 +1,22 @@
 package com.leif2k.vknewsclient.presentation.screen.main
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import com.vk.id.VKID
+import androidx.lifecycle.viewModelScope
+import com.leif2k.vknewsclient.domain.usecase.CheckAuthStateUseCase
+import com.leif2k.vknewsclient.domain.usecase.GetAuthStateFlowUseCase
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class MainViewModel : ViewModel() {
+class MainViewModel  @Inject constructor(
+    private val getAuthStateFlowUseCase: GetAuthStateFlowUseCase,
+    private val checkAuthStateUseCase: CheckAuthStateUseCase
+) : ViewModel() {
 
-    private val _authState = MutableLiveData<AuthState>(AuthState.Initial)
-    val authState: LiveData<AuthState> = _authState
-
-    init {
-        performAuthResult()
-    }
+    val authState = getAuthStateFlowUseCase()
 
     fun performAuthResult() {
-        _authState.value = if (VKID.instance.accessToken != null) AuthState.Authorized else AuthState.NotAuthorized
+        viewModelScope.launch {
+            checkAuthStateUseCase()
+        }
     }
 }

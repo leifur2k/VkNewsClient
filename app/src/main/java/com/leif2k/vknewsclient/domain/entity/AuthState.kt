@@ -1,4 +1,4 @@
-package com.leif2k.vknewsclient.presentation.screen.main
+package com.leif2k.vknewsclient.domain.entity
 
 sealed class AuthState {
 

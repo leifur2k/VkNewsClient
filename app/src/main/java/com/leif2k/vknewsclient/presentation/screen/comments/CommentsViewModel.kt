@@ -1,38 +1,22 @@
 package com.leif2k.vknewsclient.presentation.screen.comments
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import com.leif2k.vknewsclient.data.repository.NewsFeedRepository
+import com.leif2k.vknewsclient.data.repository.NewsFeedRepositoryImpl
 import com.leif2k.vknewsclient.domain.entity.FeedPost
-import com.leif2k.vknewsclient.domain.entity.PostComment
-import kotlinx.coroutines.launch
+import com.leif2k.vknewsclient.domain.usecase.GetCommentsUseCase
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
 
-class CommentsViewModel(
-    feedPost: FeedPost
+class CommentsViewModel @Inject constructor(
+    feedPost: FeedPost,
+    private val getCommentsUseCase: GetCommentsUseCase
 ) : ViewModel() {
 
-    val repository = NewsFeedRepository()
-
-
-    private val _screenState = MutableLiveData<CommentsScreenState>(CommentsScreenState.Initial)
-    val screenState: LiveData<CommentsScreenState> = _screenState
-
-
-    init {
-        loadComments(feedPost)
-    }
-
-
-    private fun loadComments(feedPost: FeedPost) {
-        viewModelScope.launch {
-            val comments = repository.getComments(feedPost)
-            _screenState.value = CommentsScreenState.Comments(
+    val screenState = getCommentsUseCase(feedPost)
+        .map {
+            CommentsScreenState.Comments(
                 feedPost = feedPost,
-                comments = comments
+                comments = it
             )
         }
-    }
-
 }
