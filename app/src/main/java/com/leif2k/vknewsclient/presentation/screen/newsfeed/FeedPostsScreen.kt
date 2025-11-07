@@ -62,7 +62,7 @@ fun FeedPostsScreen(
                 }
             } else {
                 SideEffect {
-                    viewModel.loadNextNewsFeed()
+                    viewModel.loadNextRecommendations()
                 }
             }
         }

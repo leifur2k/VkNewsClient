@@ -1,67 +1,64 @@
 package com.leif2k.vknewsclient.presentation.screen.newsfeed
 
 import android.util.Log
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.leif2k.vknewsclient.data.mapper.NewsFeedMapper
-import com.leif2k.vknewsclient.data.remote.ApiFactory
-import com.leif2k.vknewsclient.data.repository.NewsFeedRepository
 import com.leif2k.vknewsclient.domain.entity.FeedPost
-import com.leif2k.vknewsclient.domain.entity.StatisticItem
-import com.vk.id.AccessToken
-import com.vk.id.VKID
-import com.vk.id.refresh.VKIDRefreshTokenCallback
-import com.vk.id.refresh.VKIDRefreshTokenFail
+import com.leif2k.vknewsclient.domain.usecase.ChangeLikeStatusUseCase
+import com.leif2k.vknewsclient.domain.usecase.DeletePostUseCase
+import com.leif2k.vknewsclient.domain.usecase.GetRecommendationsUseCase
+import com.leif2k.vknewsclient.domain.usecase.LoadNextDataUseCase
+import com.leif2k.vknewsclient.extensions.mergeWith
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class NewsFeedViewModel : ViewModel() {
+class NewsFeedViewModel @Inject constructor(
+    private val getRecommendationsUseCase: GetRecommendationsUseCase,
+    private val loadNextDataUseCase: LoadNextDataUseCase,
+    private val changeLikeStatusUseCase: ChangeLikeStatusUseCase,
+    private val deletePostUseCase: DeletePostUseCase
+) : ViewModel() {
 
-    val repository = NewsFeedRepository()
-
-    private val _screenState = MutableLiveData<NewsFeedScreenState>(NewsFeedScreenState.Initial)
-    val screenState: LiveData<NewsFeedScreenState> = _screenState
-
-
-    init {
-        _screenState.value = NewsFeedScreenState.Loading
-        loadNewsFeed()
+    private val exceptionHandler = CoroutineExceptionHandler { _, _ ->
+        Log.d("NewsFeedViewModel", "Exception caught by exception handler")
     }
 
+    private val recommendationsFlow = getRecommendationsUseCase()
 
-    private fun loadNewsFeed() {
+    private val loadNextDataFlow = MutableSharedFlow<NewsFeedScreenState>()
+
+    val screenState = recommendationsFlow
+        .filter { it.isNotEmpty() }
+        .map { NewsFeedScreenState.Posts(posts = it) as NewsFeedScreenState }
+        .onStart { emit(NewsFeedScreenState.Loading) }
+        .mergeWith(loadNextDataFlow)
+
+    fun loadNextRecommendations() {
         viewModelScope.launch {
-            val feedPostList = repository.loadNewsFeed()
-            _screenState.value = NewsFeedScreenState.Posts(posts = feedPostList)
-
+            loadNextDataFlow.emit(
+                NewsFeedScreenState.Posts(
+                    posts = recommendationsFlow.value,
+                    nextDataIsLoading = true
+                )
+            )
+            loadNextDataUseCase()
         }
-
     }
-
-
-    fun loadNextNewsFeed() {
-        _screenState.value = NewsFeedScreenState.Posts(
-            posts = repository.feedPosts,
-            nextDataIsLoading = true
-        )
-        loadNewsFeed()
-    }
-
 
     fun changeLikeStatus(feedPost: FeedPost) {
-        viewModelScope.launch {
-            repository.changeLikeStatus(feedPost)
-            _screenState.value = NewsFeedScreenState.Posts(posts = repository.feedPosts)
+        viewModelScope.launch(exceptionHandler) {
+            changeLikeStatusUseCase(feedPost)
         }
     }
 
-
-    // Метод удаляет пост из списка
     fun remove(feedPost: FeedPost) {
-        viewModelScope.launch {
-            repository.deletePost(feedPost)
-            _screenState.value = NewsFeedScreenState.Posts(posts = repository.feedPosts)
+        viewModelScope.launch(exceptionHandler) {
+            deletePostUseCase(feedPost)
         }
     }
 }

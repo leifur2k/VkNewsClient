@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    id("kotlin-kapt")
     id("kotlin-parcelize")
     id("vkid.manifest.placeholders")
 }
@@ -72,8 +73,11 @@ dependencies {
     val retrofit_version = "3.0.0"
     implementation("com.squareup.retrofit2:retrofit:$retrofit_version")
     implementation("com.squareup.retrofit2:converter-gson:$retrofit_version")
-
     implementation("com.squareup.okhttp3:logging-interceptor:3.3.0")
+
+    val dagger_version = "2.57.2"
+    implementation("com.google.dagger:dagger:$dagger_version")
+    kapt("com.google.dagger:dagger-compiler:$dagger_version")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

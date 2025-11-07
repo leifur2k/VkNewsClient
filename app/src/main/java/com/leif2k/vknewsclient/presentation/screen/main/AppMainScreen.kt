@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.leif2k.vknewsclient.domain.entity.FeedPost
+import com.leif2k.vknewsclient.presentation.ViewModelFactory
 import com.leif2k.vknewsclient.presentation.navigation.AppNavGraph
 import com.leif2k.vknewsclient.presentation.navigation.rememberNavigationState
 import com.leif2k.vknewsclient.presentation.screen.comments.CommentsScreen

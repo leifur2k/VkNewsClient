@@ -8,8 +8,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.leif2k.vknewsclient.presentation.screen.main.MainViewModel
-import com.vk.id.VKID
 
 @Composable
 fun ProfileScreen(
